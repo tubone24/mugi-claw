@@ -1285,7 +1285,3 @@ launchd/
 > - Interpretation of the terms is at Anthropic's sole discretion
 > - The terms may change at any time — review them regularly
 > - The author assumes no liability for any issues arising from the use of this project
-
-## License
-
-Private project. All rights reserved.

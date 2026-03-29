@@ -16,7 +16,7 @@ import type { TaskStore } from '../../scheduler/task-store.js';
 import type { Scheduler } from '../../scheduler/scheduler.js';
 import type { ListStore } from '../list-store.js';
 import type { ReactionTriggerStore } from '../../reaction/reaction-trigger-store.js';
-import { buildSummaryCanvasDocument } from '../canvas-builder.js';
+import { buildSummaryCanvasDocument, grantCanvasAccessToAllUsers } from '../canvas-builder.js';
 import type { BroadcastStore } from '../../broadcast/broadcast-store.js';
 import type { MeetingStore } from '../../meeting/meeting-store.js';
 import type { IncidentStore } from '../../incident/incident-store.js';
@@ -229,13 +229,9 @@ export function registerMentionHandler(
                 });
                 if (standaloneResult.ok && (standaloneResult as any).canvas_id) {
                   canvasId = (standaloneResult as any).canvas_id;
-                  // アクセス権をチャンネルメンバーに付与
+                  // アクセス権をワークスペースの全ユーザーに付与
                   try {
-                    await client.apiCall('canvases.access.set', {
-                      canvas_id: canvasId,
-                      channel_ids: [targetChannel],
-                      access_level: 'write',
-                    });
+                    await grantCanvasAccessToAllUsers(client, canvasId!);
                   } catch {
                     // アクセス権設定失敗は無視
                   }

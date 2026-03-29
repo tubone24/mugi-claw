@@ -1,5 +1,5 @@
 import type { WebClient } from '@slack/web-api';
-import { buildCanvasDocument } from '../../canvas-builder.js';
+import { buildCanvasDocument, grantCanvasAccessToAllUsers } from '../../canvas-builder.js';
 import type { ThreadMessage } from '../../../types.js';
 
 export async function handleCanvasCommand(
@@ -85,13 +85,9 @@ async function handleCreate(
       if (result.ok && (result as any).canvas_id) {
         canvasId = (result as any).canvas_id;
 
-        // アクセス権をチャンネルメンバーに付与
+        // アクセス権をワークスペースの全ユーザーに付与
         try {
-          await client.apiCall('canvases.access.set', {
-            canvas_id: canvasId,
-            channel_ids: [channelId],
-            access_level: 'write',
-          });
+          await grantCanvasAccessToAllUsers(client, canvasId!);
         } catch {
           // アクセス権設定失敗は無視（Canvasは作成済み）
         }

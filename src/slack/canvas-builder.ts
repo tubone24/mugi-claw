@@ -1,3 +1,4 @@
+import type { WebClient } from '@slack/web-api';
 import type { ThreadMessage } from '../types.js';
 
 export interface CanvasDocument {
@@ -77,6 +78,35 @@ export function buildSummaryCanvasDocument(
     type: 'markdown',
     markdown: parts.join('\n'),
   };
+}
+
+/**
+ * スタンドアロンCanvasの閲覧・編集権限をワークスペースの全ユーザーに付与する
+ */
+export async function grantCanvasAccessToAllUsers(
+  client: WebClient,
+  canvasId: string,
+): Promise<void> {
+  const userIds: string[] = [];
+  let cursor: string | undefined;
+
+  do {
+    const result = await client.users.list({ cursor, limit: 200 });
+    for (const member of result.members ?? []) {
+      if (!member.deleted && !member.is_bot && member.id && member.id !== 'USLACKBOT') {
+        userIds.push(member.id);
+      }
+    }
+    cursor = result.response_metadata?.next_cursor || undefined;
+  } while (cursor);
+
+  if (userIds.length > 0) {
+    await client.apiCall('canvases.access.set', {
+      canvas_id: canvasId,
+      user_ids: userIds,
+      access_level: 'write',
+    });
+  }
 }
 
 function formatTimestamp(ts: string): string {

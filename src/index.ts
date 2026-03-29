@@ -129,7 +129,7 @@ async function main() {
   registerHomeTabHandler(app, config, profileStore, taskStore, scheduler, settingsStore, whitelistStore, listStore, logger, usageMonitor);
   registerDndMonitor(app, logger);
   registerLinkUnfurlHandler(app, unfurlStore, logger);
-  registerAssistantHandler(app, logger);
+  registerAssistantHandler(app, config, logger, profileStore, settingsStore, taskStore, listStore);
 
   // 8. Block Kit インタラクション（プロフィールオンボーディング）
   app.action('profile_submit', async ({ ack, body, client }) => {

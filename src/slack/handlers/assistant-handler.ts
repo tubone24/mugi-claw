@@ -31,9 +31,10 @@ export function registerAssistantHandler(
         try {
           await setSuggestedPrompts({
             prompts: [
-              { title: 'タスク管理', message: '今日のタスクを教えて' },
-              { title: 'リマインダー', message: 'リマインダーを設定して' },
-              { title: 'チャンネル検索', message: '関連するチャンネルを探して' },
+              { title: '今日の予定を確認', message: '今日のGoogleカレンダーの予定を教えて' },
+              { title: 'Slackメッセージ検索', message: '最近のSlackメッセージを検索して' },
+              { title: '週次レポート生成', message: '週次レポートを生成して' },
+              { title: 'インシデント作成', message: 'インシデントを作成して' },
             ],
           });
           await say('むぎぼーだわん！何かお手伝いすることはあるわん？ :dog:');

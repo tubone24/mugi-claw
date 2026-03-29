@@ -25,6 +25,19 @@
       "home_tab_enabled": true,
       "messages_tab_enabled": true,
       "messages_tab_read_only_enabled": false
+    },
+    "assistant_view": {
+      "assistant_description": "AIアシスタント犬むぎぼー。何でも聞いてわん！",
+      "suggested_prompts": [
+        {
+          "title": "今日の予定を確認",
+          "message": "今日のGoogleカレンダーの予定を教えて"
+        },
+        {
+          "title": "Slackメッセージ検索",
+          "message": "最近のSlackメッセージを検索して"
+        }
+      ]
     }
   },
   "oauth_config": {

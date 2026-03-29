@@ -1,17 +1,11 @@
+import { Assistant } from '@slack/bolt';
 import type { App } from '@slack/bolt';
 import type { Logger } from 'pino';
 
 export function registerAssistantHandler(app: App, logger: Logger): void {
   try {
-    // Bolt v4 Assistant API
-    const assistant = (app as any).assistant;
-    if (typeof assistant !== 'function') {
-      logger.info('Assistant API not available in this Bolt version - skipping');
-      return;
-    }
-
-    assistant({
-      threadStarted: async ({ say, setSuggestedPrompts }: any) => {
+    const assistant = new Assistant({
+      threadStarted: async ({ say, setSuggestedPrompts }) => {
         try {
           await setSuggestedPrompts({
             prompts: [
@@ -25,21 +19,20 @@ export function registerAssistantHandler(app: App, logger: Logger): void {
           logger.warn({ err }, 'Assistant threadStarted error');
         }
       },
-      userMessage: async ({ message, say }: any) => {
+      userMessage: async ({ message, say }) => {
         try {
-          const text = message?.text ?? '';
-          // For now, respond with a simple acknowledgment
-          // Full Claude integration would be added later
+          const text = (message as any)?.text ?? '';
           await say(`「${text}」について調べるわん！ :mag:`);
         } catch (err) {
           logger.warn({ err }, 'Assistant userMessage error');
         }
       },
-      threadContextChanged: async ({ event }: any) => {
+      threadContextChanged: async ({ event }) => {
         logger.info({ event }, 'Assistant thread context changed');
       },
     });
 
+    app.assistant(assistant);
     logger.info('Assistant handler registered');
   } catch (err) {
     logger.warn({ err }, 'Failed to register assistant handler - API may not be available');

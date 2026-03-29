@@ -48,6 +48,7 @@ export class TaskRunner {
           userId: this.config.owner.slackUserId,
           threadMessages: [],
           searchResults: [],
+          fileSearchResults: [],
         },
         ownerProfile,
         ownerMemories,

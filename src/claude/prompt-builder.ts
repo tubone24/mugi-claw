@@ -117,6 +117,15 @@ export function buildPrompt(
     parts.push('--- 検索結果ここまで ---\n');
   }
 
+  // ファイル検索結果
+  if (context.fileSearchResults.length > 0) {
+    parts.push('\n--- 関連するSlackファイル ---');
+    for (const file of context.fileSearchResults) {
+      parts.push(`[${file.prettyType}] ${file.title} (${file.name}) - ${file.permalink}`);
+    }
+    parts.push('--- ファイル検索結果ここまで ---\n');
+  }
+
   // ユーザーの実際のリクエスト
   const { warnings } = sanitizeUserInput(context.userMessage);
   if (warnings.length > 0) {

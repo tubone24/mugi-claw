@@ -6,6 +6,7 @@ export interface SlackContext {
   userId: string;
   threadMessages: ThreadMessage[];
   searchResults: SearchResult[];
+  fileSearchResults: FileSearchResult[];
 }
 
 export interface ThreadMessage {
@@ -20,6 +21,18 @@ export interface SearchResult {
   text: string;
   ts: string;
   permalink: string;
+}
+
+export interface FileSearchResult {
+  id: string;
+  name: string;
+  title: string;
+  filetype: string;
+  user: string;
+  permalink: string;
+  timestamp: number;
+  size: number;
+  prettyType: string;
 }
 
 // Claude CLI stream-json イベント型

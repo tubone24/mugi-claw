@@ -31,6 +31,7 @@ import { handleWorkflowCommand } from './commands/workflow-commands.js';
 import { handleReportCommand } from './commands/report-commands.js';
 import { handleKnowledgeCommand } from './commands/knowledge-commands.js';
 import { handleIncidentCommand } from './commands/incident-commands.js';
+import { handleSearchCommand } from './commands/search-commands.js';
 import type { BroadcastStore } from '../../broadcast/broadcast-store.js';
 import type { UnfurlStore } from '../../unfurl/unfurl-store.js';
 import type { MeetingStore } from '../../meeting/meeting-store.js';
@@ -207,6 +208,11 @@ export function registerCommandHandler(
           await respond(result);
           break;
         }
+        case 'search': {
+          const result = await handleSearchCommand(subArgs, client, command.user_id, userToken);
+          await respond(result);
+          break;
+        }
         case 'deploy': {
           await respond(handleDeployCommand(command.user_id, ownerSlackUserId, client, logger));
           break;
@@ -326,6 +332,9 @@ function getHelpText(): string {
 
 *インシデント*
 \`/mugiclaw incident create|status|note|resolve|list\` - インシデント対応
+
+*検索*
+\`/mugiclaw search <キーワード>\` - メッセージ＋ファイル横断検索
 
 *デプロイ（オーナー専用）*
 \`/mugiclaw deploy\` - git pull → ビルド → 再起動`;

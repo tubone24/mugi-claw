@@ -1,5 +1,5 @@
 import type { WebClient } from '@slack/web-api';
-import type { SlackContext, ThreadMessage, SearchResult } from '../types.js';
+import type { SlackContext, ThreadMessage, SearchResult, FileSearchResult } from '../types.js';
 
 export async function collectContext(
   client: WebClient,
@@ -12,8 +12,11 @@ export async function collectContext(
   // スレッドメッセージ取得
   const threadMessages = await getThreadMessages(client, channel, threadTs);
 
-  // 横断検索（User Tokenがあれば search.messages を使用）
-  const searchResults = await searchMessages(client, userMessage, userToken);
+  // 横断検索（User Tokenがあれば search.messages / search.files を並列実行）
+  const [searchResults, fileSearchResults] = await Promise.all([
+    searchMessages(client, userMessage, userToken),
+    searchFiles(client, userMessage, userToken),
+  ]);
 
   return {
     channel,
@@ -22,6 +25,7 @@ export async function collectContext(
     userId,
     threadMessages,
     searchResults,
+    fileSearchResults,
   };
 }
 
@@ -77,6 +81,41 @@ async function searchMessages(
     }));
   } catch {
     // search.messages が使えない場合は空配列
+    return [];
+  }
+}
+
+async function searchFiles(
+  client: WebClient,
+  query: string,
+  userToken?: string,
+): Promise<FileSearchResult[]> {
+  if (!userToken) {
+    return [];
+  }
+
+  try {
+    const result = await client.search.files({
+      token: userToken,
+      query,
+      count: 5,
+      sort: 'timestamp',
+      sort_dir: 'desc',
+    });
+
+    const matches = result.files?.matches ?? [];
+    return matches.map((match) => ({
+      id: (match as Record<string, unknown>).id as string ?? '',
+      name: (match as Record<string, unknown>).name as string ?? '',
+      title: (match as Record<string, unknown>).title as string ?? '',
+      filetype: (match as Record<string, unknown>).filetype as string ?? '',
+      user: (match as Record<string, unknown>).user as string ?? '',
+      permalink: (match as Record<string, unknown>).permalink as string ?? '',
+      timestamp: (match as Record<string, unknown>).timestamp as number ?? 0,
+      size: (match as Record<string, unknown>).size as number ?? 0,
+      prettyType: (match as Record<string, unknown>).pretty_type as string ?? '',
+    }));
+  } catch {
     return [];
   }
 }

@@ -18,7 +18,7 @@
       {
         "command": "/mugiclaw",
         "description": "むぎぼーを操作するコマンド",
-        "usage_hint": "[profile|schedule|run|memories|model|reaction|canvas|msg|bookmark|list|reminder|pin|emoji|dnd|channel|broadcast|unfurl|slack-list|metadata|call|meeting|workflow|report|knowledge|incident|deploy|help]"
+        "usage_hint": "[profile|schedule|run|memories|model|reaction|canvas|msg|bookmark|list|reminder|pin|emoji|dnd|channel|broadcast|unfurl|slack-list|metadata|call|meeting|workflow|report|knowledge|incident|search|deploy|help]"
       }
     ],
     "app_home": {

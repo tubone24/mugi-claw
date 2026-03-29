@@ -1,5 +1,6 @@
 import type { WebClient } from '@slack/web-api';
 import type { MeetingStore } from '../../../meeting/meeting-store.js';
+import { generateMeetUrl, MeetUrlError } from '../../../browser/meet-url-generator.js';
 
 export async function handleMeetingCommand(
   args: string[],
@@ -59,13 +60,25 @@ async function handleStart(args: string[], client: WebClient, channelId: string,
     return '会議が見つからないわん';
   }
 
-  // Create a call/huddle
+  // Google Meet URL を生成
+  let meetUrl: string;
+  try {
+    meetUrl = await generateMeetUrl();
+  } catch (err) {
+    if (err instanceof MeetUrlError) {
+      return `Meet URL の生成に失敗したわん: ${err.message} (${err.code})`;
+    }
+    return `Meet URL の生成に失敗したわん: ${(err as Error).message}`;
+  }
+
+  // Create a call with Meet URL
   try {
     const callResult = await client.apiCall('calls.add', {
       external_unique_id: `meeting-${meetingId}`,
-      join_url: `https://app.slack.com/huddle/${channelId}`,
+      join_url: meetUrl,
       title: meeting.title,
       created_by: userId,
+      desktop_app_join_url: meetUrl,
     }) as { ok: boolean; call?: { id: string } };
 
     const callId = callResult.call?.id;
@@ -76,10 +89,11 @@ async function handleStart(args: string[], client: WebClient, channelId: string,
     });
 
     // Pin agenda if exists
+    const meetLine = `:video_camera: Google Meet: ${meetUrl}`;
     if (meeting.agenda) {
       const agendaMsg = await client.chat.postMessage({
         channel: channelId,
-        text: `:calendar: *会議「${meeting.title}」が開始されたわん！*\n\n*アジェンダ:*\n${meeting.agenda}`,
+        text: `:calendar: *会議「${meeting.title}」が開始されたわん！*\n${meetLine}\n\n*アジェンダ:*\n${meeting.agenda}`,
       });
       if (agendaMsg.ts) {
         try {
@@ -91,11 +105,11 @@ async function handleStart(args: string[], client: WebClient, channelId: string,
     } else {
       await client.chat.postMessage({
         channel: channelId,
-        text: `:calendar: *会議「${meeting.title}」が開始されたわん！*`,
+        text: `:calendar: *会議「${meeting.title}」が開始されたわん！*\n${meetLine}`,
       });
     }
 
-    return `会議「${meeting.title}」を開始したわん！ :microphone:`;
+    return `会議「${meeting.title}」を開始したわん！ :microphone:\n${meetLine}`;
   } catch (err) {
     return `会議の開始に失敗したわん: ${(err as Error).message}`;
   }

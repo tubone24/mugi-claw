@@ -180,7 +180,7 @@ export function registerCommandHandler(
           break;
         }
         case 'call': {
-          const result = await handleCallCommand(subArgs, client, command.channel_id, command.user_id);
+          const result = await handleCallCommand(subArgs, client, command.user_id);
           await respond(result);
           break;
         }

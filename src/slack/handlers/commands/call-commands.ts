@@ -1,16 +1,16 @@
 import type { WebClient } from '@slack/web-api';
+import { generateMeetUrl, MeetUrlError } from '../../../browser/meet-url-generator.js';
 
 export async function handleCallCommand(
   args: string[],
   client: WebClient,
-  channelId: string,
   userId: string,
 ): Promise<string> {
   const action = args[0]?.toLowerCase() ?? 'help';
 
   switch (action) {
     case 'create':
-      return handleCreate(args.slice(1), client, channelId, userId);
+      return handleCreate(args.slice(1), client, userId);
     case 'end':
       return handleEnd(args.slice(1), client);
     case 'info':
@@ -21,18 +21,30 @@ export async function handleCallCommand(
   }
 }
 
-async function handleCreate(args: string[], client: WebClient, channelId: string, userId: string): Promise<string> {
+async function handleCreate(args: string[], client: WebClient, userId: string): Promise<string> {
   const title = args.join(' ') || 'むぎぼーの通話';
+
+  // Google Meet URL を生成
+  let meetUrl: string;
+  try {
+    meetUrl = await generateMeetUrl();
+  } catch (err) {
+    if (err instanceof MeetUrlError) {
+      return `Meet URL の生成に失敗したわん: ${err.message} (${err.code})`;
+    }
+    return `Meet URL の生成に失敗したわん: ${(err as Error).message}`;
+  }
+
   const result = await client.apiCall('calls.add', {
     external_unique_id: `mugiclaw-${Date.now()}`,
-    join_url: `https://app.slack.com/huddle/${channelId}`,
+    join_url: meetUrl,
     title,
     created_by: userId,
-    desktop_app_join_url: `slack://huddle/${channelId}`,
+    desktop_app_join_url: meetUrl,
   }) as { ok: boolean; call?: { id: string; title: string; join_url: string }; error?: string };
 
   if (result.ok && result.call) {
-    return `通話「${result.call.title}」を作成したわん！ :telephone_receiver:\nCall ID: \`${result.call.id}\`\n参加URL: ${result.call.join_url}`;
+    return `通話「${result.call.title}」を作成したわん！ :telephone_receiver:\nCall ID: \`${result.call.id}\`\n:video_camera: Google Meet: ${result.call.join_url}`;
   }
   return `通話の作成に失敗したわん: ${result.error ?? '不明なエラー'}`;
 }

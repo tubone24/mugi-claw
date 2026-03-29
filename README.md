@@ -4,26 +4,46 @@ A Slack-resident AI assistant powered by [Claude Code CLI](https://docs.anthropi
 
 ![Demo GIF](./docs/images/mugi-claw-prev.gif)
 
+> [!WARNING]
+> **Personal workspace only — do NOT share with others.**
+> This project wraps the Claude Code CLI through Slack. Sharing access with other users violates the [Anthropic Consumer Terms of Service](https://www.anthropic.com/legal/consumer-terms). You must run mugi-claw in a **personal Slack workspace** where no one else can interact with the bot. See [Important Notice](#important-notice) for details.
+
 ## Key Features
 
 | Feature | Description |
 |---------|-------------|
 | **Slack-native interface** | Interact via `@mention` in any channel or thread. Real-time progress updates with tool-specific emoji indicators. |
+| **App Home** | Home Tab with profile editing, schedule management, model selection, whitelist management, and usage monitoring. |
 | **Browser automation** | Playwright + CDP-based control of a persistent Chrome session. Operates Google services (Gmail, Drive, Photos) through their web UIs — no OAuth/API keys required. |
 | **Desktop automation** | macOS desktop control via screenshots and coordinate-based interactions (click, type, hotkey, scroll). |
+| **Mobile automation** | Android Emulator control via ADB — app management, screen interaction, screenshots with auto Slack upload, and secure credential input. |
 | **Personalization** | Per-user profiles and memory. Learns preferences, facts, and habits from conversations to personalize responses. |
 | **Scheduled tasks** | Cron-based recurring tasks with node-cron. Auto-executes Claude CLI and notifies results via DM or channel. |
-| **Secure credential input** | `browser_secure_input` lets users enter passwords/OTPs through a local Web UI — credentials never touch the LLM context. |
+| **Reminders** | Slack native reminders management — list, add, delete via `/mugiclaw reminder`. Requires User Token. |
+| **DND monitoring** | Do Not Disturb status check with snooze info. Auto-comfort messages for users active during DND hours. |
+| **Reaction triggers** | Custom emoji-to-prompt mappings. Add a reaction to a message to trigger Claude with a predefined prompt. |
+| **Broadcast groups** | Multi-channel message broadcasting. Define channel groups and send messages to all channels at once. |
+| **Slack Canvas** | Create Slack Canvas documents via structured output blocks. |
+| **Slack Lists** | Native Slack Lists API support with auto-permission grants for channel members. |
+| **Scheduled messages** | Schedule messages for future delivery with list and cancel management. |
+| **Link unfurling** | Custom link unfurl patterns — define regex patterns to enrich shared links. |
+| **Meetings** | Meeting management with agenda, minutes, and Slack Calls integration. |
+| **Incident management** | Incident lifecycle tracking with severity, status, timeline, and dedicated channels. |
+| **Knowledge base** | Q&A knowledge base per channel — store and retrieve organizational knowledge. |
+| **Weekly reports** | Configurable weekly report generation with cron-based scheduling. |
+| **Usage monitoring** | Claude API usage tracking (5h / 7d utilization). Auto-sets Slack presence to "away" when usage exceeds 95%. |
+| **Secure credential input** | `browser_secure_input` / `mobile_secure_input` lets users enter passwords/OTPs through a local Web UI — credentials never touch the LLM context. |
 | **Seatbelt sandbox** | macOS Seatbelt restricts filesystem and network access at the OS level. Unlike Docker, maintains direct access to the host Chrome CDP session. |
 | **Network whitelist proxy** | All outbound traffic routed through an HTTP CONNECT proxy with domain-level whitelist control and Slack-based approval flow. |
 | **Tool approval system** | Dangerous tool invocations require explicit owner approval via Slack interactive buttons. |
 | **Hook-based guard scripts** | PreToolUse hooks block `.env` access, out-of-project file deletion, and dangerous shell commands. |
 | **Observability** | Full session tracing via Langfuse, Slack webhook notifications, and Obsidian session export. |
 | **Model switching** | Switch between `opus` / `sonnet` / `haiku` globally from Slack. |
-| **Slash commands** | `/mugiclaw` for managing profiles, schedules, memories, and model settings. |
+| **Slash commands** | `/mugiclaw` for managing profiles, schedules, memories, model settings, and 20+ subcommands. |
 | **Multi-user support** | SQLite-backed profiles, memories, and settings per Slack user. |
 | **Session continuity** | Thread-based Claude session mapping with `--resume` support across messages. |
-| **Concurrency control** | Configurable max concurrent Claude CLI processes (default: 3) with automatic queuing. |
+| **Concurrency control** | Configurable max concurrent Claude CLI processes (default: 3) with automatic queuing and retry. |
+| **Assistant API** | Slack Assistant thread support for dedicated AI assistant threads. |
 | **Docker support** | Docker Compose setup with a separate Chrome container for headless browser operations. |
 | **launchd integration** | macOS persistent service with auto-start on login and crash recovery. |
 | **File attachments** | Slack file uploads are downloaded and passed to Claude as local file paths. |
@@ -36,6 +56,7 @@ graph TB
         User["User @mention / /mugiclaw"]
         SlackAPI["Slack API (Socket Mode)"]
         Buttons["Interactive Buttons<br/>(Approve/Deny)"]
+        HomeTab["App Home Tab<br/>(Profile/Schedule/Usage)"]
     end
 
     subgraph MugiClaw["mugi-claw (Node.js)"]
@@ -45,10 +66,14 @@ graph TB
             MH["Mention Handler"]
             CH["Command Handler"]
             PO["Profile Onboarding"]
+            HT["Home Tab Handler"]
+            RH["Reaction Handler"]
+            AH["Assistant Handler"]
+            LU["Link Unfurl Handler"]
         end
 
         subgraph Claude["Claude CLI Engine"]
-            CR["Claude Runner<br/>(spawn + queue)"]
+            CR["Claude Runner<br/>(spawn + queue + retry)"]
             SP["Stream Parser<br/>(NDJSON)"]
             PB["Prompt Builder"]
             RP["Result Parser<br/>(structured output)"]
@@ -60,6 +85,14 @@ graph TB
             TS["Task Store"]
             SS["Settings Store"]
             WS["Whitelist Store"]
+            LS["List Store"]
+            RS["Report Store"]
+            KS["Knowledge Store"]
+            IS["Incident Store"]
+            MS["Meeting Store"]
+            BS["Broadcast Store"]
+            US["Unfurl Store"]
+            RTS["Reaction Trigger Store"]
         end
 
         subgraph Security["Security Layer"]
@@ -76,16 +109,24 @@ graph TB
             NOT["Notifier"]
         end
 
+        subgraph Monitoring["Monitoring"]
+            UM["Usage Monitor"]
+            DM["DND Monitor"]
+        end
+
         TM["Thread Manager<br/>(real-time updates)"]
     end
 
     subgraph MCP["MCP Servers (child processes)"]
         BrowserMCP["Browser MCP<br/>(Playwright + CDP)"]
         DesktopMCP["Desktop MCP<br/>(node-screenshots + cliclick)"]
+        MobileMCP["Mobile MCP<br/>(ADB + Android Emulator)"]
+        MobileExtra["Mobile Extra MCP<br/>(Slack upload + secure input)"]
     end
 
     subgraph External["External Services"]
         Chrome["Chrome<br/>(CDP :9222)"]
+        Android["Android Emulator<br/>(ADB)"]
         WebServices["Gmail / Drive / Photos<br/>/ Web"]
         Langfuse["Langfuse<br/>(tracing)"]
         Obsidian["Obsidian Vault<br/>(session export)"]
@@ -97,7 +138,7 @@ graph TB
 
     User --> SlackAPI
     SlackAPI --> App
-    App --> MH & CH & PO
+    App --> MH & CH & PO & HT & RH & AH & LU
     MH --> PB --> CR
     CR -->|"spawn claude CLI"| SB
     SB -->|"NDJSON stream"| SP
@@ -111,9 +152,11 @@ graph TB
     TR --> CR
     TR --> NOT --> SlackAPI
 
-    CR -.->|"--mcp-config"| BrowserMCP & DesktopMCP
+    CR -.->|"--mcp-config"| BrowserMCP & DesktopMCP & MobileMCP & MobileExtra
     BrowserMCP --> Chrome --> WebServices
     DesktopMCP -->|"screenshots + clicks"| Chrome
+    MobileMCP --> Android
+    MobileExtra --> Android
 
     BrowserMCP -->|"secure_input"| AS
     AS --> CM
@@ -124,12 +167,17 @@ graph TB
     PS2 --> WS
     PS2 -->|"approval request"| SlackAPI
     Buttons --> AM & PS2
+    HomeTab --> HT
+
+    UM -->|"usage data"| HT
+    DM -->|"DND status"| SlackAPI
 
     CR -.->|"hooks"| Langfuse & Obsidian
 
     style Security fill:#ffe0e0
     style Sandbox fill:#fff3cd
     style MCP fill:#e0f0ff
+    style Monitoring fill:#e8f5e9
 ```
 
 ## Sequence Diagrams
@@ -480,6 +528,7 @@ graph TB
 - **Node.js** 20 or later
 - **[Claude Code CLI](https://docs.anthropic.com/en/docs/claude-code)** installed and authenticated
 - **Google Chrome** (if using browser automation features)
+- **Android SDK** with emulator (if using mobile automation features)
 
 ## Setup
 
@@ -504,7 +553,7 @@ npm install
 | Signing Secret | **Basic Information** → App Credentials | string |
 | User Token (optional) | **OAuth & Permissions** → User OAuth Token | `xoxp-...` |
 
-> **User Token**: Required for cross-workspace search (`search.messages`). If not needed, you can skip this.
+> **User Token**: Required for cross-workspace search (`search.messages`) and reminders (`reminders.list`, `reminders.add`, `reminders.delete`). If not needed, you can skip this.
 
 ### 3. Configure Environment Variables
 
@@ -521,7 +570,7 @@ SLACK_APP_TOKEN=xapp-your-token
 SLACK_SIGNING_SECRET=your-signing-secret
 OWNER_SLACK_USER_ID=U01XXXXXX
 
-# Optional: Enable cross-workspace search
+# Optional: Enable cross-workspace search & reminders
 SLACK_USER_TOKEN=xoxp-your-user-token
 ```
 
@@ -558,16 +607,19 @@ npm start
 | `SLACK_BOT_TOKEN` | Yes | — | Slack Bot Token (`xoxb-`) |
 | `SLACK_APP_TOKEN` | Yes | — | Slack App-Level Token (`xapp-`) |
 | `SLACK_SIGNING_SECRET` | Yes | — | Slack Signing Secret |
-| `SLACK_USER_TOKEN` | No | — | Slack User Token (`xoxp-`). For cross-workspace search. |
+| `SLACK_USER_TOKEN` | No | — | Slack User Token (`xoxp-`). For cross-workspace search & reminders. |
 | `OWNER_SLACK_USER_ID` | Yes | — | Bot owner's Slack User ID |
 | `DB_PATH` | No | `~/.mugi-claw/mugi-claw.db` | SQLite database path |
 | `CLAUDE_CLI_PATH` | No | `claude` | Path to Claude Code CLI binary |
 | `CLAUDE_MAX_CONCURRENT` | No | `3` | Max concurrent Claude CLI processes (1–10) |
 | `CLAUDE_MAX_TURNS` | No | `50` | Max turns per Claude CLI session (1–200) |
+| `CLAUDE_MAX_RETRIES` | No | `3` | Max retries on CLI failure (0–10) |
+| `APPROVAL_PORT` | No | `3456` | Approval server HTTP port |
+| `CREDENTIAL_PORT` | No | `3457` | Credential server HTTP port |
 | `CHROME_DEBUGGING_PORT` | No | `9222` | Chrome CDP port |
 | `CHROME_USER_DATA_DIR` | No | `~/.mugi-claw/chrome-profile` | Chrome user data directory |
 | `PROXY_PORT` | No | `18080` | Network proxy port |
-| `DEFAULT_WHITELIST` | No | `registry.npmjs.org,github.com,api.anthropic.com,slack.com` | Initial whitelist domains (comma-separated) |
+| `DEFAULT_WHITELIST` | No | *(see below)* | Initial whitelist domains (comma-separated) |
 | `SANDBOX_ENABLED` | No | `false` | Enable Seatbelt sandbox (`true`/`false`) |
 | `SANDBOX_PROFILE` | No | `sandbox/mugi-claw.sb` | Path to Seatbelt profile |
 | `LOG_LEVEL` | No | `info` | Log level (`fatal`/`error`/`warn`/`info`/`debug`/`trace`) |
@@ -590,7 +642,7 @@ graph TD
 
         subgraph SB["Seatbelt Sandbox"]
             CLI["Claude Code CLI"]
-            MCP["MCP Servers<br/>(browser, desktop)"]
+            MCP["MCP Servers<br/>(browser, desktop, mobile)"]
             Bash["Bash subprocesses<br/>(curl, npm, etc.)"]
         end
 
@@ -684,11 +736,14 @@ WhitelistStore.isAllowed(hostname)?
 |--------|---------|
 | `registry.npmjs.org` | npm package installs |
 | `github.com` | Git operations |
+| `raw.githubusercontent.com` | GitHub raw file access |
 | `api.anthropic.com` | Claude API |
 | `platform.claude.com` | Claude CLI auth/telemetry |
+| `downloads.claude.ai` | Claude CLI updates |
 | `cloud.langfuse.com` | Langfuse tracing |
 | `*.datadoghq.com` | Datadog logging |
 | `slack.com` | Slack API |
+| `x.com` | X (Twitter) |
 
 Configurable via `DEFAULT_WHITELIST` env var (comma-separated).
 
@@ -841,6 +896,37 @@ Google services (Gmail, Drive, Photos) are operated through their browser UIs, n
 | `desktop_get_screen_info` | Get screen resolution |
 | `desktop_wait` | Wait for a duration |
 
+### Mobile MCP Tools (Android Emulator)
+
+| Tool | Description |
+|------|-------------|
+| `mobile_list_available_devices` | List connected emulators/devices |
+| `mobile_get_screen_size` | Get screen dimensions |
+| `mobile_get_orientation` / `mobile_set_orientation` | Get/set screen orientation |
+| `mobile_list_apps` | List installed apps |
+| `mobile_launch_app` / `mobile_terminate_app` | Launch/terminate apps by package name |
+| `mobile_install_app` / `mobile_uninstall_app` | Install (.apk) / uninstall apps |
+| `mobile_take_screenshot` / `mobile_save_screenshot` | Capture screenshots |
+| `mobile_list_elements_on_screen` | List UI elements with coordinates & attributes |
+| `mobile_click_on_screen_at_coordinates` | Tap at coordinates |
+| `mobile_double_tap_on_screen` | Double-tap |
+| `mobile_long_press_on_screen_at_coordinates` | Long press |
+| `mobile_swipe_on_screen` | Swipe (up/down/left/right) |
+| `mobile_type_keys` | Type text (with send option) |
+| `mobile_press_button` | Hardware buttons (HOME, BACK, VOLUME, etc.) |
+| `mobile_open_url` | Open URL in device browser |
+| `mobile_start_screen_recording` / `mobile_stop_screen_recording` | Screen recording |
+
+### Mobile Extra MCP Tools (Slack Integration)
+
+| Tool | Description |
+|------|-------------|
+| `mobile_screenshot_slack` | Screenshot + auto-upload to Slack thread |
+| `mobile_secure_input` | Secure credential input via local Web UI + ADB |
+| `mobile_emulator_boot` | Boot Android Emulator (AVD name or auto-select) |
+| `mobile_emulator_shutdown` | Shut down running emulator |
+| `mobile_emulator_list_devices` | List available AVDs |
+
 ## Slash Commands
 
 | Command | Description |
@@ -858,6 +944,36 @@ Google services (Gmail, Drive, Photos) are operated through their browser UIs, n
 | `/mugiclaw memory forget <id>` | Delete a memory |
 | `/mugiclaw model` | Show current model |
 | `/mugiclaw model <opus\|sonnet\|haiku>` | Switch model |
+| `/mugiclaw reaction list` | List reaction triggers |
+| `/mugiclaw reaction add <emoji> <prompt>` | Add a reaction trigger |
+| `/mugiclaw reaction remove <emoji>` | Remove a reaction trigger |
+| `/mugiclaw canvas <title>` | Create a Slack Canvas |
+| `/mugiclaw msg <time> <text>` | Schedule a message |
+| `/mugiclaw msg list` / `msg cancel <id>` | List/cancel scheduled messages |
+| `/mugiclaw bookmark add <url> [title]` | Add a bookmark |
+| `/mugiclaw bookmark remove <url>` | Remove a bookmark |
+| `/mugiclaw list create <name>` | Create a task list |
+| `/mugiclaw list add <list> <task>` | Add a task to a list |
+| `/mugiclaw reminder list` | List reminders |
+| `/mugiclaw reminder add <time> -- <text>` | Add a reminder |
+| `/mugiclaw reminder delete <id>` | Delete a reminder |
+| `/mugiclaw pin add` / `pin remove` | Pin/unpin a message |
+| `/mugiclaw emoji list` | List custom emoji |
+| `/mugiclaw dnd check [@user]` | Check DND status |
+| `/mugiclaw dnd team` | Check team DND info |
+| `/mugiclaw channel create <name>` | Create a channel |
+| `/mugiclaw broadcast create <group>` | Create a broadcast group |
+| `/mugiclaw broadcast send <group> <msg>` | Send to a broadcast group |
+| `/mugiclaw unfurl add <domain> <pattern>` | Add a link unfurl pattern |
+| `/mugiclaw slack-list create <title>` | Create a native Slack List |
+| `/mugiclaw metadata show` | Show message metadata |
+| `/mugiclaw call start [title]` | Start a Slack Call |
+| `/mugiclaw meeting create <title>` | Create a meeting |
+| `/mugiclaw workflow list` | List workflow triggers |
+| `/mugiclaw report create <name> <cron>` | Create a weekly report |
+| `/mugiclaw knowledge create <name>` | Create a knowledge base |
+| `/mugiclaw incident create <title>` | Create an incident |
+| `/mugiclaw deploy status` | Check deployment status |
 
 Natural language scheduling via `@mention` is also supported:
 
@@ -877,6 +993,18 @@ SQLite database at `~/.mugi-claw/mugi-claw.db`:
 | `task_runs` | Task execution history (status, cost, duration) |
 | `settings` | Global settings (Claude model, etc.) |
 | `network_whitelist` | Permanently approved network domains |
+| `reaction_triggers` | Emoji-to-prompt trigger mappings |
+| `user_lists` | User-created task lists |
+| `list_items` | Task list items (title, status, priority, due date, assignee) |
+| `broadcast_groups` | Broadcast group definitions |
+| `broadcast_group_channels` | Channels belonging to broadcast groups |
+| `unfurl_patterns` | Custom link unfurl regex patterns |
+| `meetings` | Meeting records (agenda, minutes, call integration) |
+| `weekly_report_configs` | Weekly report cron configurations |
+| `knowledge_bases` | Knowledge base definitions |
+| `knowledge_entries` | Q&A entries within knowledge bases |
+| `incidents` | Incident records (severity, status, timeline) |
+| `incident_timeline` | Incident timeline entries |
 
 ## Observability
 
@@ -984,6 +1112,8 @@ launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/com.mugi-claw.plist
 | `npm start` | Production mode |
 | `npm run typecheck` | Type checking only |
 | `npm run lint` | ESLint |
+| `npm test` | Run tests (vitest) |
+| `npm run test:watch` | Run tests in watch mode |
 
 ## Project Structure
 
@@ -994,13 +1124,13 @@ src/
 ├── types.ts                    # Shared type definitions
 ├── db/
 │   ├── database.ts             # SQLite singleton (WAL mode)
-│   ├── migrations.ts           # Schema definitions
+│   ├── migrations.ts           # Schema definitions (18 tables)
 │   └── settings-store.ts       # Global settings (model, etc.)
 ├── profile/
 │   ├── profile-store.ts        # Profile & memory CRUD
 │   └── profile-onboarding.ts   # First-time user DM (Block Kit)
 ├── claude/
-│   ├── claude-runner.ts        # CLI spawn + concurrency queue + sandbox
+│   ├── claude-runner.ts        # CLI spawn + concurrency queue + sandbox + retry
 │   ├── stream-parser.ts        # NDJSON stream parser
 │   ├── session-manager.ts      # Thread ↔ session mapping
 │   ├── prompt-builder.ts       # Persona + context prompt assembly
@@ -1015,10 +1145,46 @@ src/
 │   ├── thread-manager.ts       # Real-time progress (debounced updates)
 │   ├── context-collector.ts    # Thread history + cross-workspace search
 │   ├── markdown-converter.ts   # Markdown → Slack mrkdwn
-│   └── handlers/
-│       ├── mention-handler.ts  # @mention handler
-│       ├── command-handler.ts  # /mugiclaw router
-│       └── commands/           # Subcommand implementations
+│   ├── canvas-builder.ts       # Slack Canvas generation
+│   ├── dnd-monitor.ts          # DND status monitoring & auto-comfort
+│   ├── list-store.ts           # User task list CRUD
+│   ├── handlers/
+│   │   ├── mention-handler.ts  # @mention handler
+│   │   ├── command-handler.ts  # /mugiclaw router
+│   │   ├── home-tab-handler.ts # App Home tab (profile/schedule/usage)
+│   │   ├── reaction-handler.ts # Reaction trigger handler
+│   │   ├── assistant-handler.ts # Slack Assistant thread handler
+│   │   ├── link-unfurl-handler.ts # Custom link unfurl handler
+│   │   └── commands/           # 25 subcommand implementations
+│   │       ├── profile-commands.ts
+│   │       ├── schedule-commands.ts
+│   │       ├── memory-commands.ts
+│   │       ├── model-commands.ts
+│   │       ├── reaction-commands.ts
+│   │       ├── reminder-commands.ts
+│   │       ├── dnd-commands.ts
+│   │       ├── bookmark-commands.ts
+│   │       ├── canvas-commands.ts
+│   │       ├── list-commands.ts
+│   │       ├── pin-commands.ts
+│   │       ├── emoji-commands.ts
+│   │       ├── channel-commands.ts
+│   │       ├── broadcast-commands.ts
+│   │       ├── scheduled-message-commands.ts
+│   │       ├── slack-list-commands.ts
+│   │       ├── unfurl-commands.ts
+│   │       ├── metadata-commands.ts
+│   │       ├── call-commands.ts
+│   │       ├── meeting-commands.ts
+│   │       ├── workflow-commands.ts
+│   │       ├── report-commands.ts
+│   │       ├── knowledge-commands.ts
+│   │       ├── incident-commands.ts
+│   │       └── deploy-commands.ts
+│   └── views/
+│       ├── home-tab-view.ts    # Home tab UI (Block Kit)
+│       ├── settings-modal.ts   # Settings modal
+│       └── whitelist-modal.ts  # Network whitelist management UI
 ├── approval/
 │   ├── approval-manager.ts     # Tool approval with Slack buttons
 │   ├── approval-server.ts      # HTTP API (:3456) for hooks + screenshots
@@ -1033,10 +1199,32 @@ src/
 ├── browser/
 │   ├── chrome-launcher.ts      # Chrome CDP launch & health check
 │   └── mcp-server.ts           # Playwright MCP (8 tools + secure_input)
-└── desktop/
-    └── mcp-server.ts           # macOS desktop MCP (11 tools)
+├── desktop/
+│   └── mcp-server.ts           # macOS desktop MCP (11 tools)
+├── mobile/
+│   ├── mcp-server.ts           # Android mobile MCP (Slack upload + secure input + emulator mgmt)
+│   └── simulator-manager.ts    # Emulator lifecycle management
+├── broadcast/
+│   └── broadcast-store.ts      # Broadcast group CRUD
+├── incident/
+│   └── incident-store.ts       # Incident & timeline CRUD
+├── knowledge/
+│   └── knowledge-store.ts      # Knowledge base & entry CRUD
+├── meeting/
+│   └── meeting-store.ts        # Meeting CRUD
+├── reaction/
+│   └── reaction-trigger-store.ts # Reaction trigger CRUD
+├── report/
+│   └── report-store.ts         # Weekly report config CRUD
+├── unfurl/
+│   └── unfurl-store.ts         # Link unfurl pattern CRUD
+├── usage/
+│   └── usage-monitor.ts        # Claude API usage monitoring + auto-away
+└── security/
+    └── input-sanitizer.ts      # Input sanitization utilities
 
 .claude/                        # Persona & configuration
+├── CLAUDE.md                   # Project instructions
 ├── SOUL.md                     # Mission & core values
 ├── IDENTITY.md                 # Name, speech patterns, tone
 ├── AGENTS.md                   # Available skills & MCP tools
@@ -1044,15 +1232,26 @@ src/
 ├── hooks/                      # Claude Code event hooks
 │   ├── tool-approval.sh        # PreToolUse approval routing
 │   └── scripts/
-│       └── langfuse-logger.sh  # Full lifecycle tracing (1176 lines)
+│       └── langfuse-logger.sh  # Full lifecycle tracing
 └── skills/                     # Browser automation skill definitions
+    ├── gmail/                  # Gmail search/read/download
+    ├── slack/                  # Slack channel/message search
+    ├── google-calendar/        # Google Calendar events
+    ├── spotify/                # Spotify Web Player
+    ├── google-maps-timeline/   # Google Maps commute analysis
+    └── shared/                 # Shared scripts (Chrome launch)
 
-scripts/                        # Guard hooks
+scripts/                        # Guard hooks & utilities
 ├── guard-bash.sh               # Block .env access & out-of-project deletion
-└── guard-file-access.sh        # Block .env Read/Write/Edit
+├── guard-file-access.sh        # Block .env Read/Write/Edit
+└── slack-status/               # Slack status auto-update scripts
+    ├── install.sh
+    ├── uninstall.sh
+    └── update-slack-status.sh
 
 sandbox/
-└── mugi-claw.sb                # Seatbelt profile (deny-default)
+├── mugi-claw.sb                # Seatbelt profile
+└── start-sandboxed.sh          # Sandboxed launch script
 
 docker/
 ├── Dockerfile                  # Node.js 20 + Playwright deps

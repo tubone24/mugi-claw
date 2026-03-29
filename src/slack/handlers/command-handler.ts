@@ -170,7 +170,7 @@ export function registerCommandHandler(
           break;
         }
         case 'slack-list': {
-          const result = await handleSlackListCommand(subArgs, client);
+          const result = await handleSlackListCommand(subArgs, client, command.user_id, command.channel_id);
           await respond(result);
           break;
         }

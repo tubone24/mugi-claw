@@ -231,3 +231,117 @@ export interface WhitelistEntry {
   createdAt: string;
   expiresAt?: string;
 }
+
+// 構造化出力アクション型（Phase 1-4 追加分）
+
+export interface ReminderAction {
+  action: 'add' | 'list' | 'delete';
+  text?: string;
+  time?: string;
+  user?: string;
+  reminderId?: string;
+}
+
+export interface AddReactionAction {
+  emoji: string;
+  channel: string;
+  timestamp: string;
+}
+
+export interface PinAction {
+  action: 'pin' | 'unpin' | 'list';
+  channel: string;
+  timestamp?: string;
+}
+
+export interface EmojiAction {
+  action: 'list' | 'search';
+  query?: string;
+}
+
+export interface ChannelAction {
+  action: 'create' | 'archive' | 'unarchive' | 'rename' | 'invite' | 'kick' | 'topic' | 'purpose';
+  name?: string;
+  channel?: string;
+  newName?: string;
+  user?: string;
+  text?: string;
+  isPrivate?: boolean;
+}
+
+export interface UnfurlAction {
+  action: 'add_pattern' | 'remove_pattern' | 'list_patterns';
+  domain?: string;
+  pattern?: string;
+  template?: string;
+}
+
+export interface BroadcastAction {
+  action: 'send' | 'create_group' | 'delete_group' | 'add_channel' | 'remove_channel' | 'list_groups';
+  groupName?: string;
+  channel?: string;
+  text?: string;
+}
+
+export interface SlackListAction {
+  action: 'create' | 'add_item' | 'update_item' | 'complete_item' | 'list';
+  title?: string;
+  listId?: string;
+  itemId?: string;
+  description?: string;
+}
+
+export interface MetadataAction {
+  action: 'read';
+  channel?: string;
+  timestamp?: string;
+}
+
+export interface CallAction {
+  action: 'create' | 'end' | 'info' | 'update';
+  title?: string;
+  channel?: string;
+  callId?: string;
+  joinUrl?: string;
+}
+
+export interface MeetingAction {
+  action: 'create' | 'start' | 'end' | 'agenda' | 'minutes';
+  title?: string;
+  channel?: string;
+  meetingId?: string;
+  content?: string;
+}
+
+export interface WorkflowAction {
+  action: 'list' | 'create' | 'delete' | 'run';
+  triggerId?: string;
+  workflowId?: string;
+  name?: string;
+}
+
+export interface ReportAction {
+  action: 'setup' | 'list' | 'run' | 'delete';
+  name?: string;
+  channel?: string;
+  cronExpression?: string;
+  reportPrompt?: string;
+}
+
+export interface KnowledgeAction {
+  action: 'create' | 'build' | 'search' | 'add_entry' | 'delete';
+  kbName?: string;
+  question?: string;
+  answer?: string;
+  query?: string;
+}
+
+export interface IncidentAction {
+  action: 'create' | 'update_status' | 'add_note' | 'resolve' | 'list';
+  title?: string;
+  severity?: 'critical' | 'high' | 'medium' | 'low';
+  incidentId?: string;
+  status?: string;
+  content?: string;
+  oncallGroup?: string;
+}

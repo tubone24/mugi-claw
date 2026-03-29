@@ -16,6 +16,27 @@ import { handleListCommand } from './commands/list-commands.js';
 import { handleDeployCommand } from './commands/deploy-commands.js';
 import type { ReactionTriggerStore } from '../../reaction/reaction-trigger-store.js';
 import type { ListStore } from '../list-store.js';
+import { handleReminderCommand } from './commands/reminder-commands.js';
+import { handlePinCommand } from './commands/pin-commands.js';
+import { handleEmojiCommand } from './commands/emoji-commands.js';
+import { handleDndCommand } from './commands/dnd-commands.js';
+import { handleChannelCommand } from './commands/channel-commands.js';
+import { handleBroadcastCommand } from './commands/broadcast-commands.js';
+import { handleUnfurlCommand } from './commands/unfurl-commands.js';
+import { handleSlackListCommand } from './commands/slack-list-commands.js';
+import { handleMetadataCommand } from './commands/metadata-commands.js';
+import { handleCallCommand } from './commands/call-commands.js';
+import { handleMeetingCommand } from './commands/meeting-commands.js';
+import { handleWorkflowCommand } from './commands/workflow-commands.js';
+import { handleReportCommand } from './commands/report-commands.js';
+import { handleKnowledgeCommand } from './commands/knowledge-commands.js';
+import { handleIncidentCommand } from './commands/incident-commands.js';
+import type { BroadcastStore } from '../../broadcast/broadcast-store.js';
+import type { UnfurlStore } from '../../unfurl/unfurl-store.js';
+import type { MeetingStore } from '../../meeting/meeting-store.js';
+import type { ReportStore } from '../../report/report-store.js';
+import type { KnowledgeStore } from '../../knowledge/knowledge-store.js';
+import type { IncidentStore } from '../../incident/incident-store.js';
 
 export function registerCommandHandler(
   app: App,
@@ -25,6 +46,12 @@ export function registerCommandHandler(
   reactionTriggerStore: ReactionTriggerStore,
   settingsStore: SettingsStore,
   listStore: ListStore,
+  broadcastStore: BroadcastStore,
+  unfurlStore: UnfurlStore,
+  meetingStore: MeetingStore,
+  reportStore: ReportStore,
+  knowledgeStore: KnowledgeStore,
+  incidentStore: IncidentStore,
   logger: Logger,
   ownerSlackUserId: string,
 ): void {
@@ -107,6 +134,78 @@ export function registerCommandHandler(
           await respond(handleListCommand(subArgs, command.user_id, listStore));
           break;
         }
+        case 'reminder': {
+          const result = await handleReminderCommand(subArgs, client, command.user_id);
+          await respond(result);
+          break;
+        }
+        case 'pin': {
+          const result = await handlePinCommand(subArgs, client, command.channel_id);
+          await respond(result);
+          break;
+        }
+        case 'emoji': {
+          const result = await handleEmojiCommand(subArgs, client);
+          await respond(result);
+          break;
+        }
+        case 'dnd': {
+          const result = await handleDndCommand(subArgs, client, command.user_id);
+          await respond(result);
+          break;
+        }
+        case 'channel': {
+          const result = await handleChannelCommand(subArgs, client, command.user_id);
+          await respond(result);
+          break;
+        }
+        case 'broadcast': {
+          const result = await handleBroadcastCommand(subArgs, client, command.user_id, broadcastStore);
+          await respond(result);
+          break;
+        }
+        case 'unfurl': {
+          await respond(handleUnfurlCommand(subArgs, command.user_id, unfurlStore));
+          break;
+        }
+        case 'slack-list': {
+          const result = await handleSlackListCommand(subArgs, client);
+          await respond(result);
+          break;
+        }
+        case 'metadata': {
+          const result = await handleMetadataCommand(subArgs, client, command.channel_id);
+          await respond(result);
+          break;
+        }
+        case 'call': {
+          const result = await handleCallCommand(subArgs, client, command.channel_id, command.user_id);
+          await respond(result);
+          break;
+        }
+        case 'meeting': {
+          const result = await handleMeetingCommand(subArgs, client, command.channel_id, command.user_id, meetingStore);
+          await respond(result);
+          break;
+        }
+        case 'workflow': {
+          const result = await handleWorkflowCommand(subArgs, client);
+          await respond(result);
+          break;
+        }
+        case 'report': {
+          await respond(handleReportCommand(subArgs, command.user_id, command.channel_id, reportStore));
+          break;
+        }
+        case 'knowledge': {
+          await respond(handleKnowledgeCommand(subArgs, command.user_id, command.channel_id, knowledgeStore));
+          break;
+        }
+        case 'incident': {
+          const result = await handleIncidentCommand(subArgs, client, command.channel_id, command.user_id, incidentStore);
+          await respond(result);
+          break;
+        }
         case 'deploy': {
           await respond(handleDeployCommand(command.user_id, ownerSlackUserId, client, logger));
           break;
@@ -176,6 +275,56 @@ function getHelpText(): string {
 \`/mugiclaw list show <名前>\` - タスク表示
 \`/mugiclaw list add <リスト名> <タスク名>\` - タスク追加
 \`/mugiclaw list done <リスト名> <タスク名>\` - タスク完了
+
+*リマインダー*
+\`/mugiclaw reminder list\` - リマインダー一覧
+\`/mugiclaw reminder add <時間> -- <内容>\` - リマインダー追加
+\`/mugiclaw reminder delete <ID>\` - リマインダー削除
+
+*ピン留め*
+\`/mugiclaw pin list\` - ピン留め一覧
+\`/mugiclaw pin add <timestamp>\` - ピン留め
+\`/mugiclaw pin remove <timestamp>\` - ピン解除
+
+*絵文字*
+\`/mugiclaw emoji list\` - カスタム絵文字一覧
+\`/mugiclaw emoji search <キーワード>\` - 絵文字検索
+
+*DND*
+\`/mugiclaw dnd check [@user]\` - DNDステータス確認
+
+*チャンネル管理*
+\`/mugiclaw channel create|archive|rename|topic|purpose\` - チャンネル操作
+
+*ブロードキャスト*
+\`/mugiclaw broadcast send|list|group\` - マルチチャンネル一斉送信
+
+*Unfurl*
+\`/mugiclaw unfurl list|add|remove\` - リンクプレビュー管理
+
+*Slackリスト*
+\`/mugiclaw slack-list create\` - Slackネイティブリスト作成
+
+*メタデータ*
+\`/mugiclaw metadata read <timestamp>\` - メッセージメタデータ
+
+*通話*
+\`/mugiclaw call create|end|info\` - 通話管理
+
+*会議*
+\`/mugiclaw meeting create|start|end|list\` - 会議管理
+
+*ワークフロー*
+\`/mugiclaw workflow list|run\` - ワークフロー操作
+
+*レポート*
+\`/mugiclaw report setup|list|delete\` - 週次レポート設定
+
+*ナレッジ*
+\`/mugiclaw knowledge create|list|search|add|delete\` - ナレッジベース
+
+*インシデント*
+\`/mugiclaw incident create|status|note|resolve|list\` - インシデント対応
 
 *デプロイ（オーナー専用）*
 \`/mugiclaw deploy\` - git pull → ビルド → 再起動`;

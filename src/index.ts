@@ -28,6 +28,15 @@ import { NetworkApprovalManager } from './network/network-approval.js';
 import { ProxyServer } from './network/proxy-server.js';
 import { UsageMonitor } from './usage/usage-monitor.js';
 import pino from 'pino';
+import { BroadcastStore } from './broadcast/broadcast-store.js';
+import { UnfurlStore } from './unfurl/unfurl-store.js';
+import { MeetingStore } from './meeting/meeting-store.js';
+import { ReportStore } from './report/report-store.js';
+import { KnowledgeStore } from './knowledge/knowledge-store.js';
+import { IncidentStore } from './incident/incident-store.js';
+import { registerDndMonitor } from './slack/dnd-monitor.js';
+import { registerLinkUnfurlHandler } from './slack/handlers/link-unfurl-handler.js';
+import { registerAssistantHandler } from './slack/handlers/assistant-handler.js';
 
 const config = loadConfig();
 const logger = pino({ level: config.logLevel });
@@ -45,6 +54,12 @@ async function main() {
   const taskStore = new TaskStore();
   const reactionTriggerStore = new ReactionTriggerStore();
   const listStore = new ListStore();
+  const broadcastStore = new BroadcastStore();
+  const unfurlStore = new UnfurlStore();
+  const meetingStore = new MeetingStore();
+  const reportStore = new ReportStore();
+  const knowledgeStore = new KnowledgeStore();
+  const incidentStore = new IncidentStore();
 
   // 3. Chrome CDP 起動（既に起動済みならスキップ）
   const chrome = new ChromeLauncher(config.browser.debuggingPort, config.browser.userDataDir, logger);
@@ -108,10 +123,13 @@ async function main() {
   const usageMonitor = new UsageMonitor(app.client, logger);
 
   // 7. ハンドラー登録
-  registerMentionHandler(app, config, logger, profileStore, profileOnboarding, settingsStore, taskStore, scheduler, listStore, reactionTriggerStore);
-  registerCommandHandler(app, profileStore, taskStore, scheduler, reactionTriggerStore, settingsStore, listStore, logger, config.owner.slackUserId);
+  registerMentionHandler(app, config, logger, profileStore, profileOnboarding, settingsStore, taskStore, scheduler, listStore, reactionTriggerStore, broadcastStore, meetingStore, incidentStore);
+  registerCommandHandler(app, profileStore, taskStore, scheduler, reactionTriggerStore, settingsStore, listStore, broadcastStore, unfurlStore, meetingStore, reportStore, knowledgeStore, incidentStore, logger, config.owner.slackUserId);
   registerReactionHandler(app, config, logger, reactionTriggerStore, settingsStore);
   registerHomeTabHandler(app, config, profileStore, taskStore, scheduler, settingsStore, whitelistStore, listStore, logger, usageMonitor);
+  registerDndMonitor(app, logger);
+  registerLinkUnfurlHandler(app, unfurlStore, logger);
+  registerAssistantHandler(app, logger);
 
   // 8. Block Kit インタラクション（プロフィールオンボーディング）
   app.action('profile_submit', async ({ ack, body, client }) => {

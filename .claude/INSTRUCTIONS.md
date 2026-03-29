@@ -141,6 +141,163 @@ message_id: 予約メッセージID(cancelの場合)
 [/SCHEDULED_MESSAGE_ACTION]
 ```
 
+リマインダー操作:
+```
+[REMINDER_ACTION]
+action: add|list|delete
+text: リマインダー内容(addの場合)
+time: 時間(addの場合、Unix timestampまたは自然言語)
+user: ユーザーID(addの場合)
+reminder_id: リマインダーID(deleteの場合)
+[/REMINDER_ACTION]
+```
+
+スマートリアクション（会話の文脈に応じて自動的に付与）:
+```
+[ADD_REACTION]
+emoji: thumbsup(コロンなし)
+channel: チャンネルID
+timestamp: メッセージのtimestamp
+[/ADD_REACTION]
+```
+
+ピン操作:
+```
+[PIN_ACTION]
+action: pin|unpin|list
+channel: チャンネルID
+timestamp: メッセージのtimestamp(pin/unpinの場合)
+[/PIN_ACTION]
+```
+
+絵文字操作:
+```
+[EMOJI_ACTION]
+action: list|search
+query: 検索キーワード(searchの場合)
+[/EMOJI_ACTION]
+```
+
+チャンネル操作:
+```
+[CHANNEL_ACTION]
+action: create|archive|unarchive|rename|invite|kick|topic|purpose
+name: チャンネル名(createの場合)
+channel: チャンネルID(create以外)
+new_name: 新しい名前(renameの場合)
+user: ユーザーID(invite/kickの場合)
+text: テキスト(topic/purposeの場合)
+is_private: true|false(createの場合、任意)
+[/CHANNEL_ACTION]
+```
+
+リンクUnfurl操作:
+```
+[UNFURL_ACTION]
+action: add_pattern|remove_pattern|list_patterns
+domain: ドメイン名
+pattern: URLパターン(正規表現)
+template: テンプレート({{url}}プレースホルダー使用可)
+[/UNFURL_ACTION]
+```
+
+ブロードキャスト操作:
+```
+[BROADCAST_ACTION]
+action: send|create_group|delete_group|add_channel|remove_channel|list_groups
+group_name: グループ名
+channel: チャンネルID(add_channel/remove_channelの場合)
+text: メッセージ(sendの場合)
+[/BROADCAST_ACTION]
+```
+
+Slackリスト操作:
+```
+[SLACK_LIST_ACTION]
+action: create|add_item|update_item|complete_item|list
+title: タイトル
+list_id: リストID(既存リスト操作時)
+item_id: アイテムID(アイテム操作時)
+description: 説明(任意)
+[/SLACK_LIST_ACTION]
+```
+
+メタデータ読み取り:
+```
+[METADATA_ACTION]
+action: read
+channel: チャンネルID
+timestamp: メッセージのtimestamp
+[/METADATA_ACTION]
+```
+
+通話操作:
+```
+[CALL_ACTION]
+action: create|end|info|update
+title: 通話タイトル(createの場合)
+channel: チャンネルID(createの場合)
+call_id: Call ID(end/info/updateの場合)
+join_url: 参加URL(任意)
+[/CALL_ACTION]
+```
+
+会議操作:
+```
+[MEETING_ACTION]
+action: create|start|end|agenda|minutes
+title: 会議タイトル(createの場合)
+channel: チャンネルID(任意)
+meeting_id: 会議ID(start/end/agenda/minutesの場合)
+content: アジェンダまたは議事録内容
+[/MEETING_ACTION]
+```
+
+ワークフロー操作:
+```
+[WORKFLOW_ACTION]
+action: list|create|delete|run
+trigger_id: トリガーID(run/deleteの場合)
+workflow_id: ワークフローID
+name: ワークフロー名(createの場合)
+[/WORKFLOW_ACTION]
+```
+
+レポート操作:
+```
+[REPORT_ACTION]
+action: setup|list|run|delete
+name: レポート名
+channel: チャンネルID
+cron_expression: cron式(setupの場合)
+report_prompt: レポート生成プロンプト(setupの場合)
+[/REPORT_ACTION]
+```
+
+ナレッジベース操作:
+```
+[KNOWLEDGE_ACTION]
+action: create|build|search|add_entry|delete
+kb_name: ナレッジベース名
+question: 質問(add_entryの場合)
+answer: 回答(add_entryの場合)
+query: 検索キーワード(searchの場合)
+[/KNOWLEDGE_ACTION]
+```
+
+インシデント操作:
+```
+[INCIDENT_ACTION]
+action: create|update_status|add_note|resolve|list
+title: インシデントタイトル(createの場合)
+severity: critical|high|medium|low(createの場合)
+incident_id: インシデントID(update_status/add_note/resolveの場合)
+status: investigating|mitigated|resolved(update_statusの場合)
+content: メモ内容(add_noteの場合)
+oncall_group: オンコールグループID(任意)
+[/INCIDENT_ACTION]
+```
+
 ※ プロフィール表示・メモリ一覧・スケジュール一覧・リスト一覧はプロンプトにデータが含まれているため、
   構造化出力は不要。自然言語で直接回答すること。
 

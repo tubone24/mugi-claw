@@ -18,7 +18,7 @@
       {
         "command": "/mugiclaw",
         "description": "むぎぼーを操作するコマンド",
-        "usage_hint": "[profile|schedule|run|memories|model|reaction|canvas|msg|bookmark|list|deploy|help]"
+        "usage_hint": "[profile|schedule|run|memories|model|reaction|canvas|msg|bookmark|list|reminder|pin|emoji|dnd|channel|broadcast|unfurl|slack-list|metadata|call|meeting|workflow|report|knowledge|incident|deploy|help]"
       }
     ],
     "app_home": {
@@ -32,22 +32,47 @@
       "bot": [
         "app_mentions:read",
         "chat:write",
+        "chat:write.public",
+        "chat:write.customize",
         "channels:history",
-        "groups:history",
         "channels:read",
+        "channels:manage",
+        "groups:history",
         "groups:read",
+        "groups:write",
         "users:read",
+        "users:write",
         "files:write",
         "files:read",
         "im:write",
         "im:history",
         "commands",
         "reactions:read",
+        "reactions:write",
         "canvases:write",
         "canvases:read",
         "bookmarks:write",
         "bookmarks:read",
-        "users:write"
+        "reminders:read",
+        "reminders:write",
+        "pins:read",
+        "pins:write",
+        "emoji:read",
+        "mpim:read",
+        "mpim:write",
+        "mpim:history",
+        "dnd:read",
+        "lists:read",
+        "lists:write",
+        "metadata.message:read",
+        "links:read",
+        "links:write",
+        "calls:read",
+        "calls:write",
+        "assistant:write",
+        "triggers:read",
+        "triggers:write",
+        "usergroups:read"
       ],
       "user": [
         "search:read"
@@ -59,7 +84,14 @@
       "bot_events": [
         "app_mention",
         "app_home_opened",
-        "reaction_added"
+        "reaction_added",
+        "message.channels",
+        "message.groups",
+        "message.im",
+        "message.mpim",
+        "link_shared",
+        "assistant_thread_started",
+        "assistant_thread_context_changed"
       ]
     },
     "interactivity": {

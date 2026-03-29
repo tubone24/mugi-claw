@@ -17,6 +17,9 @@ import type { Scheduler } from '../../scheduler/scheduler.js';
 import type { ListStore } from '../list-store.js';
 import type { ReactionTriggerStore } from '../../reaction/reaction-trigger-store.js';
 import { buildSummaryCanvasDocument } from '../canvas-builder.js';
+import type { BroadcastStore } from '../../broadcast/broadcast-store.js';
+import type { MeetingStore } from '../../meeting/meeting-store.js';
+import type { IncidentStore } from '../../incident/incident-store.js';
 
 const sessionManager = new SessionManager();
 
@@ -31,6 +34,9 @@ export function registerMentionHandler(
   scheduler: Scheduler,
   listStore: ListStore,
   reactionTriggerStore: ReactionTriggerStore,
+  broadcastStore: BroadcastStore,
+  meetingStore: MeetingStore,
+  incidentStore: IncidentStore,
 ): void {
   const claudeRunner = new ClaudeRunner(config, logger);
 
@@ -568,6 +574,197 @@ export function registerMentionHandler(
             }
           } catch (err) {
             logger.warn({ err, smAction }, '予約メッセージ管理操作失敗');
+          }
+        }
+
+        // リアクション追加（スマートリアクション）
+        for (const reaction of parsed.addReactions) {
+          try {
+            await client.reactions.add({
+              channel: reaction.channel,
+              timestamp: reaction.timestamp,
+              name: reaction.emoji,
+            });
+            logger.info({ emoji: reaction.emoji, channel: reaction.channel }, 'リアクション追加');
+          } catch (err) {
+            logger.warn({ err, reaction }, 'リアクション追加失敗');
+          }
+        }
+
+        // ピン操作
+        for (const pinAction of parsed.pinActions) {
+          try {
+            switch (pinAction.action) {
+              case 'pin':
+                if (pinAction.timestamp) {
+                  await client.pins.add({ channel: pinAction.channel, timestamp: pinAction.timestamp });
+                  logger.info({ channel: pinAction.channel }, 'ピン追加');
+                }
+                break;
+              case 'unpin':
+                if (pinAction.timestamp) {
+                  await client.pins.remove({ channel: pinAction.channel, timestamp: pinAction.timestamp });
+                  logger.info({ channel: pinAction.channel }, 'ピン解除');
+                }
+                break;
+              case 'list': {
+                const pinResult = await client.pins.list({ channel: pinAction.channel });
+                const items = pinResult.items ?? [];
+                if (items.length > 0) {
+                  const pinList = items.map((item: any) => `- ${item.message?.text?.slice(0, 80) ?? '(テキストなし)'}`).join('\n');
+                  parsed.cleanText += `\n\n📌 ピン留め一覧:\n${pinList}`;
+                }
+                break;
+              }
+            }
+          } catch (err) {
+            logger.warn({ err, pinAction }, 'ピン操作失敗');
+          }
+        }
+
+        // チャンネル操作
+        for (const chAction of parsed.channelActions) {
+          try {
+            switch (chAction.action) {
+              case 'create':
+                if (chAction.name) {
+                  const chResult = await client.conversations.create({ name: chAction.name, is_private: chAction.isPrivate ?? false });
+                  if (chResult.channel?.id) {
+                    parsed.cleanText += `\n\nチャンネル <#${chResult.channel.id}> を作成したわん！`;
+                  }
+                }
+                break;
+              case 'archive':
+                if (chAction.channel) await client.conversations.archive({ channel: chAction.channel });
+                break;
+              case 'topic':
+                if (chAction.channel && chAction.text) await client.conversations.setTopic({ channel: chAction.channel, topic: chAction.text });
+                break;
+              case 'purpose':
+                if (chAction.channel && chAction.text) await client.conversations.setPurpose({ channel: chAction.channel, purpose: chAction.text });
+                break;
+              case 'invite':
+                if (chAction.channel && chAction.user) await client.conversations.invite({ channel: chAction.channel, users: chAction.user });
+                break;
+              case 'rename':
+                if (chAction.channel && chAction.newName) await client.conversations.rename({ channel: chAction.channel, name: chAction.newName });
+                break;
+            }
+            logger.info({ action: chAction.action }, 'チャンネル操作完了');
+          } catch (err) {
+            logger.warn({ err, chAction }, 'チャンネル操作失敗');
+          }
+        }
+
+        // ブロードキャスト操作
+        for (const bcAction of parsed.broadcastActions) {
+          try {
+            switch (bcAction.action) {
+              case 'send':
+                if (bcAction.groupName && bcAction.text) {
+                  const group = broadcastStore.getGroupByName(bcAction.groupName);
+                  if (group) {
+                    const channels = broadcastStore.getChannels(group.id);
+                    let sent = 0;
+                    for (const ch of channels) {
+                      try { await client.chat.postMessage({ channel: ch, text: bcAction.text }); sent++; } catch {}
+                    }
+                    parsed.cleanText += `\n\n${sent}チャンネルにブロードキャストしたわん！`;
+                  }
+                }
+                break;
+              case 'create_group':
+                if (bcAction.groupName) broadcastStore.createGroup({ name: bcAction.groupName, createdBy: userId });
+                break;
+              case 'delete_group':
+                if (bcAction.groupName) { const g = broadcastStore.getGroupByName(bcAction.groupName); if (g) broadcastStore.deleteGroup(g.id); }
+                break;
+              case 'add_channel':
+                if (bcAction.groupName && bcAction.channel) { const g = broadcastStore.getGroupByName(bcAction.groupName); if (g) broadcastStore.addChannel(g.id, bcAction.channel); }
+                break;
+              case 'remove_channel':
+                if (bcAction.groupName && bcAction.channel) { const g = broadcastStore.getGroupByName(bcAction.groupName); if (g) broadcastStore.removeChannel(g.id, bcAction.channel); }
+                break;
+              case 'list_groups': {
+                const groups = broadcastStore.getAllGroups();
+                if (groups.length > 0) {
+                  const gList = groups.map(g => `- ${g.name} (${broadcastStore.getChannels(g.id).length}ch)`).join('\n');
+                  parsed.cleanText += `\n\nブロードキャストグループ:\n${gList}`;
+                }
+                break;
+              }
+            }
+            logger.info({ action: bcAction.action }, 'ブロードキャスト操作完了');
+          } catch (err) {
+            logger.warn({ err, bcAction }, 'ブロードキャスト操作失敗');
+          }
+        }
+
+        // 会議操作
+        for (const mtgAction of parsed.meetingActions) {
+          try {
+            switch (mtgAction.action) {
+              case 'create':
+                if (mtgAction.title) {
+                  const mtg = meetingStore.create({ title: mtgAction.title, channelId: mtgAction.channel ?? event.channel, createdBy: userId });
+                  parsed.cleanText += `\n\n会議「${mtg.title}」を作成したわん (ID: ${mtg.id})`;
+                }
+                break;
+              case 'end':
+                if (mtgAction.meetingId) {
+                  meetingStore.update(mtgAction.meetingId, { status: 'ended', endedAt: new Date().toISOString() });
+                }
+                break;
+            }
+            logger.info({ action: mtgAction.action }, '会議操作完了');
+          } catch (err) {
+            logger.warn({ err, mtgAction }, '会議操作失敗');
+          }
+        }
+
+        // インシデント操作
+        for (const incAction of parsed.incidentActions) {
+          try {
+            switch (incAction.action) {
+              case 'create':
+                if (incAction.title && incAction.severity) {
+                  const sev = (['critical', 'high', 'medium', 'low'].includes(incAction.severity) ? incAction.severity : 'medium') as 'critical' | 'high' | 'medium' | 'low';
+                  const inc = incidentStore.create({ title: incAction.title, severity: sev, channelId: event.channel, createdBy: userId });
+                  parsed.cleanText += `\n\nインシデント「${inc.title}」を作成したわん (ID: ${inc.id})`;
+                }
+                break;
+              case 'update_status':
+                if (incAction.incidentId && incAction.status) {
+                  const validStatuses = ['investigating', 'mitigated', 'resolved'];
+                  if (validStatuses.includes(incAction.status)) {
+                    incidentStore.update(incAction.incidentId, { status: incAction.status as any });
+                    incidentStore.addTimelineEntry({ incidentId: incAction.incidentId, entryType: 'status_change', content: `ステータス → ${incAction.status}`, createdBy: userId });
+                  }
+                }
+                break;
+              case 'add_note':
+                if (incAction.incidentId && incAction.content) {
+                  incidentStore.addTimelineEntry({ incidentId: incAction.incidentId, entryType: 'note', content: incAction.content, createdBy: userId });
+                }
+                break;
+              case 'resolve':
+                if (incAction.incidentId) {
+                  incidentStore.update(incAction.incidentId, { status: 'resolved', resolvedAt: new Date().toISOString() });
+                  incidentStore.addTimelineEntry({ incidentId: incAction.incidentId, entryType: 'status_change', content: 'インシデント解決', createdBy: userId });
+                }
+                break;
+              case 'list': {
+                const openIncidents = incidentStore.getOpen();
+                if (openIncidents.length > 0) {
+                  const iList = openIncidents.map(i => `- [${i.severity}] ${i.title} (${i.status})`).join('\n');
+                  parsed.cleanText += `\n\nオープンインシデント:\n${iList}`;
+                }
+                break;
+              }
+            }
+            logger.info({ action: incAction.action }, 'インシデント操作完了');
+          } catch (err) {
+            logger.warn({ err, incAction }, 'インシデント操作失敗');
           }
         }
 

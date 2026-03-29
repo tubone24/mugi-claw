@@ -44,6 +44,7 @@ export function registerDndMonitor(app: App, logger: Logger): void {
         const dndResult = await client.apiCall('dnd.info', { user: userId }) as {
           ok: boolean;
           dnd_enabled: boolean;
+          next_dnd_start_ts: number;
           next_dnd_end_ts: number;
           snooze_enabled?: boolean;
           snooze_endtime?: number;
@@ -53,7 +54,7 @@ export function registerDndMonitor(app: App, logger: Logger): void {
           const now = Math.floor(Date.now() / 1000);
           // User is in DND if snooze is active or current time is within DND window
           isDnd = (dndResult.snooze_enabled === true && (dndResult.snooze_endtime ?? 0) > now) ||
-                  (dndResult.dnd_enabled && dndResult.next_dnd_end_ts > now);
+                  (dndResult.dnd_enabled && dndResult.next_dnd_start_ts <= now && dndResult.next_dnd_end_ts > now);
 
           dndCache.set(userId, {
             dndEnabled: isDnd,

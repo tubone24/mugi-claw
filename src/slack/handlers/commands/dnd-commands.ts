@@ -44,19 +44,24 @@ async function handleCheck(args: string[], client: WebClient, userId: string): P
     return `DND情報の取得に失敗したわん: ${result.error ?? '不明なエラー'}`;
   }
 
+  const now = Math.floor(Date.now() / 1000);
+  const isCurrentlyInDnd =
+    (result.snooze_enabled === true && (result.snooze_endtime ?? 0) > now) ||
+    (result.dnd_enabled && result.next_dnd_start_ts <= now && result.next_dnd_end_ts > now);
+
   const lines = [`*:zzz: <@${targetUser}> のDNDステータスわん*`, ''];
-  lines.push(`DND設定: ${result.dnd_enabled ? '有効' : '無効'}`);
+  lines.push(`現在のステータス: ${isCurrentlyInDnd ? ':no_bell: DND中' : ':bell: アクティブ（DNDではない）'}`);
+  lines.push(`DNDスケジュール: ${result.dnd_enabled ? '設定あり' : '設定なし'}`);
 
   if (result.dnd_enabled) {
     const start = new Date(result.next_dnd_start_ts * 1000).toLocaleString('ja-JP', { timeZone: 'Asia/Tokyo' });
     const end = new Date(result.next_dnd_end_ts * 1000).toLocaleString('ja-JP', { timeZone: 'Asia/Tokyo' });
-    lines.push(`次のDND開始: ${start}`);
-    lines.push(`次のDND終了: ${end}`);
+    lines.push(`次のDND: ${start} 〜 ${end}`);
   }
 
   if (result.snooze_enabled) {
     const snoozeEnd = new Date((result.snooze_endtime ?? 0) * 1000).toLocaleString('ja-JP', { timeZone: 'Asia/Tokyo' });
-    lines.push(`スヌーズ中（${snoozeEnd}まで）`);
+    lines.push(`:zzz: スヌーズ中（${snoozeEnd}まで）`);
   }
 
   return lines.join('\n');

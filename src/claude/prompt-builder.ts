@@ -93,12 +93,17 @@ export function buildPrompt(
     }
   }
 
+  // 現在のチャンネル情報
+  parts.push(`\n【現在のコンテキスト】`);
+  parts.push(`チャンネルID: ${context.channel}`);
+  parts.push(`スレッドts: ${context.threadTs}`);
+
   // スレッドコンテキスト
   if (context.threadMessages.length > 1) {
     parts.push('\n--- スレッドの会話履歴 ---');
     for (const msg of context.threadMessages) {
       const sender = msg.botId ? 'bot' : `user:${msg.user}`;
-      parts.push(`[${sender}] ${msg.text}`);
+      parts.push(`[${sender}] (ts:${msg.ts}) ${msg.text}`);
     }
     parts.push('--- 会話履歴ここまで ---\n');
   }

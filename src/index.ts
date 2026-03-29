@@ -124,7 +124,7 @@ async function main() {
 
   // 7. ハンドラー登録
   registerMentionHandler(app, config, logger, profileStore, profileOnboarding, settingsStore, taskStore, scheduler, listStore, reactionTriggerStore, broadcastStore, meetingStore, incidentStore);
-  registerCommandHandler(app, profileStore, taskStore, scheduler, reactionTriggerStore, settingsStore, listStore, broadcastStore, unfurlStore, meetingStore, reportStore, knowledgeStore, incidentStore, logger, config.owner.slackUserId);
+  registerCommandHandler(app, profileStore, taskStore, scheduler, reactionTriggerStore, settingsStore, listStore, broadcastStore, unfurlStore, meetingStore, reportStore, knowledgeStore, incidentStore, logger, config.owner.slackUserId, config.slack.userToken);
   registerReactionHandler(app, config, logger, reactionTriggerStore, settingsStore);
   registerHomeTabHandler(app, config, profileStore, taskStore, scheduler, settingsStore, whitelistStore, listStore, logger, usageMonitor);
   registerDndMonitor(app, logger);

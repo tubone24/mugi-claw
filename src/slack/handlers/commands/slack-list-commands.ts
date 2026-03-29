@@ -21,11 +21,11 @@ async function handleCreate(args: string[], client: WebClient): Promise<string> 
     return '使い方: `/mugiclaw slack-list create <タイトル>` わん';
   }
   try {
-    const result = await client.apiCall('lists.create', {
-      title,
-    }) as { ok: boolean; list?: { id: string }; error?: string };
-    if (result.ok && result.list) {
-      return `Slackリスト「${title}」を作成したわん！ (ID: ${result.list.id}) :clipboard:`;
+    const result = await client.apiCall('slackLists.create', {
+      name: title,
+    }) as { ok: boolean; list_id?: string; error?: string };
+    if (result.ok && result.list_id) {
+      return `Slackリスト「${title}」を作成したわん！ (ID: ${result.list_id}) :clipboard:`;
     }
     return `リストの作成に失敗したわん: ${result.error ?? '不明なエラー'}`;
   } catch (err) {

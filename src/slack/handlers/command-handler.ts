@@ -54,6 +54,7 @@ export function registerCommandHandler(
   incidentStore: IncidentStore,
   logger: Logger,
   ownerSlackUserId: string,
+  userToken?: string,
 ): void {
   app.command('/mugiclaw', async ({ command, ack, respond, client }) => {
     await ack();
@@ -135,7 +136,7 @@ export function registerCommandHandler(
           break;
         }
         case 'reminder': {
-          const result = await handleReminderCommand(subArgs, client, command.user_id);
+          const result = await handleReminderCommand(subArgs, client, command.user_id, userToken);
           await respond(result);
           break;
         }

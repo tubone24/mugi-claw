@@ -75,7 +75,9 @@
         "usergroups:read"
       ],
       "user": [
-        "search:read"
+        "search:read",
+        "reminders:read",
+        "reminders:write"
       ]
     }
   },

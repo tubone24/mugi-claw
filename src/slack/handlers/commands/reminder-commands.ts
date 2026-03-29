@@ -4,25 +4,30 @@ export async function handleReminderCommand(
   args: string[],
   client: WebClient,
   userId: string,
+  userToken?: string,
 ): Promise<string> {
+  if (!userToken) {
+    return 'リマインダー機能にはUser Token (xoxp-) が必要わん。環境変数 `SLACK_USER_TOKEN` を設定してわん';
+  }
+
   const action = args[0]?.toLowerCase() ?? 'help';
 
   switch (action) {
     case 'list':
-      return handleList(client);
+      return handleList(client, userToken);
     case 'add':
-      return handleAdd(args.slice(1), client, userId);
+      return handleAdd(args.slice(1), client, userId, userToken);
     case 'delete':
     case 'remove':
-      return handleDelete(args.slice(1), client);
+      return handleDelete(args.slice(1), client, userToken);
     case 'help':
     default:
       return getReminderHelp();
   }
 }
 
-async function handleList(client: WebClient): Promise<string> {
-  const result = await client.apiCall('reminders.list') as { ok: boolean; reminders?: Array<{ id: string; text: string; time: number; complete_ts: number; user: string }> };
+async function handleList(client: WebClient, userToken: string): Promise<string> {
+  const result = await client.apiCall('reminders.list', { token: userToken }) as { ok: boolean; reminders?: Array<{ id: string; text: string; time: number; complete_ts: number; user: string }> };
   const reminders = result.reminders ?? [];
   if (reminders.length === 0) {
     return 'リマインダーはまだないわん';
@@ -36,24 +41,20 @@ async function handleList(client: WebClient): Promise<string> {
   return lines.join('\n');
 }
 
-async function handleAdd(args: string[], client: WebClient, userId: string): Promise<string> {
-  // Expected: <time> <text>
-  // e.g., "in 30 minutes buy milk" or "at 15:00 meeting"
+async function handleAdd(args: string[], client: WebClient, userId: string, userToken: string): Promise<string> {
   const text = args.join(' ');
   if (!text) {
-    return '使い方: `/mugiclaw reminder add <時間> <内容>` わん\n例: `/mugiclaw reminder add in 30 minutes 会議の準備`';
+    return '使い方: `/mugiclaw reminder add <時間> -- <内容>` わん\n例: `/mugiclaw reminder add 30分 -- 会議の準備`';
   }
 
-  // Try to parse time from the beginning
-  // Slack's reminders.add accepts natural language time in the `time` field
   // Try separator approach: <time> -- <text>
-  // Better approach: let user specify time and text separated by --
   const separatorIdx = args.indexOf('--');
   if (separatorIdx > 0) {
     const timeStr = args.slice(0, separatorIdx).join(' ');
     const reminderText = args.slice(separatorIdx + 1).join(' ');
     if (timeStr && reminderText) {
       const addResult = await client.apiCall('reminders.add', {
+        token: userToken,
         text: reminderText,
         time: timeStr,
         user: userId,
@@ -72,6 +73,7 @@ async function handleAdd(args: string[], client: WebClient, userId: string): Pro
     const unixTime = Math.floor(Date.now() / 1000) + minutes * 60;
     const reminderText = text.replace(timeMatch[0], '').trim();
     const addResult = await client.apiCall('reminders.add', {
+      token: userToken,
       text: reminderText || text,
       time: unixTime,
       user: userId,
@@ -85,12 +87,13 @@ async function handleAdd(args: string[], client: WebClient, userId: string): Pro
   return '使い方: `/mugiclaw reminder add <時間> -- <内容>` わん\n例: `/mugiclaw reminder add 30分 -- 会議の準備`\n例: `/mugiclaw reminder add in 2 hours -- レポート提出`';
 }
 
-async function handleDelete(args: string[], client: WebClient): Promise<string> {
+async function handleDelete(args: string[], client: WebClient, userToken: string): Promise<string> {
   const reminderId = args[0];
   if (!reminderId) {
     return '使い方: `/mugiclaw reminder delete <リマインダーID>` わん';
   }
   const result = await client.apiCall('reminders.delete', {
+    token: userToken,
     reminder: reminderId,
   }) as { ok: boolean; error?: string };
   if (result.ok) {
